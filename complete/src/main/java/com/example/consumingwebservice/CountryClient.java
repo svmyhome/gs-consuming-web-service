@@ -2,30 +2,45 @@ package com.example.consumingwebservice;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
 import org.springframework.ws.client.core.support.WebServiceGatewaySupport;
-import org.springframework.ws.soap.client.core.SoapActionCallback;
 
-import com.example.consumingwebservice.wsdl.GetCountryRequest;
-import com.example.consumingwebservice.wsdl.GetCountryResponse;
+import com.example.consumingwebservice.wsdl.IdCountryRequest;
+import com.example.consumingwebservice.wsdl.CountryResponse;
+import com.example.consumingwebservice.wsdl.PageCountryRequest;
+import com.example.consumingwebservice.wsdl.CountriesResponse;
 
+@Component
 public class CountryClient extends WebServiceGatewaySupport {
 
 	private static final Logger log = LoggerFactory.getLogger(CountryClient.class);
 
-	public GetCountryResponse getCountry(String country) {
+	@Value("${countries.base-uri:http://localhost:8383}")
+	private String baseUri;
 
-		GetCountryRequest request = new GetCountryRequest();
-		request.setName(country);
+	public CountryResponse getCountryById(String id) {
+		IdCountryRequest request = new IdCountryRequest();
+		request.setId(id);
 
-		log.info("Requesting location for " + country);
+		log.info("Requesting country with id: {}", id);
 
-		GetCountryResponse response = (GetCountryResponse) getWebServiceTemplate()
-				.marshalSendAndReceive("http://localhost:8080/services/countries", request,
-						new SoapActionCallback(
-								"https://spring.io/guides/gs-producing-web-service/GetCountryRequest"));
+		CountryResponse response = (CountryResponse) getWebServiceTemplate()
+				.marshalSendAndReceive(baseUri + "/ws", request);
 
 		return response;
 	}
 
+	public CountriesResponse getCountries(int page, int size) {
+		PageCountryRequest request = new PageCountryRequest();
+		request.setPage(page);
+		request.setSize(size);
+
+		log.info("Requesting countries page: {}, size: {}", page, size);
+
+		CountriesResponse response = (CountriesResponse) getWebServiceTemplate()
+				.marshalSendAndReceive(baseUri + "/ws", request);
+
+		return response;
+	}
 }
